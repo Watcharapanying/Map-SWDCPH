@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}img{max-width:100%}</style></head><body>
+<title>แผนผัง รพ.สว่างแดนดิน</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: full-screen isometric map, header on top, building list as right rail (desktop) or slide-over sheet (phone) */
+:root{
+  --bg:#eef3ea; --surface:#ffffff; --surface-2:#f4f7f1; --fg:#1f2a24; --muted:#5d6b63;
+  --line:#d9e2d6; --accent:#1f7a5a; --accent-fg:#ffffff; --badge:#1d2b3a; --sky:#dcebd3;
+  --shadow:0 8px 28px rgba(25,45,35,.16);
+  --f-display:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Thai","Prompt",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141b17; --surface:#1d2621; --surface-2:#232e28; --fg:#e7efe9; --muted:#9fb0a6;
+  --line:#2f3c35; --accent:#4fc49a; --accent-fg:#0d1a14; --badge:#0f1720; --sky:#1b2620;
+  --shadow:0 8px 28px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141b17; --surface:#1d2621; --surface-2:#232e28; --fg:#e7efe9; --muted:#9fb0a6;
+  --line:#2f3c35; --accent:#4fc49a; --accent-fg:#0d1a14; --badge:#0f1720; --sky:#1b2620;
+  --shadow:0 8px 28px rgba(0,0,0,.45); color-scheme:dark}
+html,body{height:100%}
+body{margin:0}
+.dlwrap{position:relative}
+.menu{position:absolute;right:0;top:calc(100% + 8px);width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:20;display:flex;flex-direction:column;gap:2px}
+.menu button{font:inherit;color:var(--fg);background:transparent;border:0;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;display:grid;gap:2px}
+.menu button:hover,.menu button:focus-visible{background:var(--surface-2);outline:none}
+.menu b{font-weight:600}.menu small{color:var(--muted);font-size:12.5px}
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 16px;font-size:13.5px;z-index:6;box-shadow:var(--shadow);max-width:calc(100% - 32px);text-align:center}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;overflow:hidden}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;}
+header{display:flex;align-items:center;gap:12px;padding-block:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
+.mark{flex:none;width:38px;height:38px;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.mark svg{width:22px;height:22px}
+.titles{min-width:0;flex:1}
+h1{font-family:var(--f-display);font-weight:600;font-size:clamp(15px,2.2vw,20px);margin:0;line-height:1.25;text-wrap:balance}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);
+  border-radius:10px;padding:8px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.btn:focus-visible,.zbtn:focus-visible,.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.main{position:relative;display:grid;grid-template-columns:1fr auto;min-height:0}
+.stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,var(--sky),var(--bg));touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage.drag{cursor:grabbing}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zoom{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:3}
+.zbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);box-shadow:var(--shadow);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.zbtn svg{width:20px;height:20px}
+.compass{cursor:pointer;position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:14px;width:52px;height:52px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;z-index:3}
+.hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13px;box-shadow:var(--shadow);z-index:3;transition:opacity .6s;white-space:nowrap;max-width:calc(100% - 110px);overflow:hidden;text-overflow:ellipsis}
+.hint.gone{opacity:0;pointer-events:none}
+.credit{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--muted);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:5px 10px;border-radius:8px;z-index:2;line-height:1.35}
+.card{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(62px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 90px));background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:14px;z-index:4;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
+.num{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--f-display);font-weight:700;font-size:18px;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--badge)}
+.card .k{font-size:12px;color:var(--muted)}
+.card .n{font-family:var(--f-display);font-weight:600;font-size:17px;line-height:1.3;text-wrap:balance}
+.x{border:0;background:transparent;color:var(--muted);font-size:22px;cursor:pointer;width:36px;height:36px;border-radius:10px}
+.card .acts{grid-column:1/-1;display:flex;gap:8px}
+aside{width:320px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:4}
+.ahead{padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.ahead h2{font-family:var(--f-display);font-size:16px;font-weight:600;margin:0;display:flex;justify-content:space-between;align-items:center}
+#q{font:inherit;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
+.list{overflow:auto;padding:6px 8px 16px;flex:1;-webkit-overflow-scrolling:touch}
+.item{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--fg);background:transparent;border:0;border-radius:10px;padding:7px 8px;cursor:pointer}
+.item:hover{background:var(--surface-2)}
+.item.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.item .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.item span:last-child{line-height:1.3;font-size:14.5px}
+.close-aside{display:none}
+#toggleList{display:none}
+@media (max-width:899px){
+  aside{position:absolute;right:0;top:0;bottom:0;width:min(340px,88vw);transform:translateX(105%);transition:transform .28s ease;box-shadow:var(--shadow);padding-right:env(safe-area-inset-right,0px)}
+  aside.open{transform:none}
+  .close-aside{display:inline-grid}
+  #toggleList{display:inline-flex}
+  .main{grid-template-columns:1fr}
+  .sub{display:none}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}.hint{transition:none}}
+/* map svg */
+.bld{cursor:pointer}
+.bld.sel .body{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ffd23f)}
+.badge{cursor:pointer}
+.badge .nm{opacity:0;transition:opacity .2s}
+svg.near .badge .nm{opacity:1}
+.badge.sel circle.c{fill:#e53935}
+.stroke{stroke:rgba(20,30,25,.28);stroke-width:.5;stroke-linejoin:round}
+</style>
+
+<div class="app">
+  <header>
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#fff"/></svg></div>
+    <div class="titles">
+      <h1>แผนผังโรงพยาบาลสมเด็จพระยุพราชสว่างแดนดิน</h1>
+      <div class="sub">แตะอาคารเพื่อดูชื่อ · ลากเพื่อเลื่อน · จีบนิ้วเพื่อซูม · บิดสองนิ้วหรือกดปุ่มเพื่อหมุน</div>
+    </div>
+    <div class="dlwrap">
+      <button class="btn" id="dlBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ดาวน์โหลด</button>
+      <div class="menu" id="dlMenu" hidden>
+        <button type="button" data-dl="view"><b>ภาพแผนที่ (PNG)</b><small>มุมที่หมุนอยู่ตอนนี้ ความละเอียดสูง</small></button>
+        <button type="button" data-dl="pdf"><b>โปสเตอร์ A3 (PDF)</b><small>พร้อมรายชื่ออาคาร สำหรับส่งร้านพิมพ์</small></button>
+        <button type="button" data-dl="png"><b>โปสเตอร์ A3 (PNG)</b><small>ภาพเดียวกับ PDF ขนาด 4761×3369</small></button>
+      </div>
+    </div>
+    <button class="btn" id="toggleList" type="button" aria-controls="aside">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>รายชื่ออาคาร</button>
+  </header>
+  <div class="main">
+    <div class="stage" id="stage">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" aria-label="แผนผังโรงพยาบาลแบบสามมิติ"><g id="world"></g></svg>
+      <div class="toast" id="toast" role="status" hidden></div>
+      <div class="hint" id="hint">แตะที่ตึกเพื่อดูชื่อ · จีบนิ้วเพื่อซูม · บิดสองนิ้วเพื่อหมุน</div>
+      <div class="compass" role="button" tabindex="0" aria-label="เข็มทิศ แตะเพื่อกลับมุมเริ่มต้น" title="แตะเพื่อกลับมุมเริ่มต้น">
+        <svg width="40" height="40" viewBox="-20 -20 40 40"><g id="needle" transform="rotate(60)"><path d="M0-15 6 4 0 0-6 4z" fill="#e53935"/><path d="M0 15 6 4 0 0-6 4z" fill="#9aa6a0"/></g><text x="11" y="-7" font-size="10" font-weight="700" fill="currentColor" style="fill:var(--fg)" font-family="Prompt,sans-serif">N</text></svg>
+      </div>
+      <div class="zoom">
+        <button class="zbtn" id="rl" type="button" aria-label="หมุนแผนที่ทวนเข็ม 90 องศา" title="หมุนซ้าย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 4v5h5"/><path d="M4.6 9A8 8 0 1 1 6 17"/></svg></button>
+        <button class="zbtn" id="rr" type="button" aria-label="หมุนแผนที่ตามเข็ม 90 องศา" title="หมุนขวา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 4v5h-5"/><path d="M19.4 9A8 8 0 1 0 18 17"/></svg></button>
+        <button class="zbtn" id="zin" type="button" aria-label="ซูมเข้า">+</button>
+        <button class="zbtn" id="zout" type="button" aria-label="ซูมออก">−</button>
+        <button class="zbtn" id="zfit" type="button" aria-label="ดูทั้งหมด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+      <div class="card" id="card" hidden>
+        <div class="num" id="cNum">1</div>
+        <div style="min-width:0"><div class="k" id="cK">อาคารหมายเลข 1</div><div class="n" id="cName"></div></div>
+        <button class="x" id="cClose" type="button" aria-label="ปิด">×</button>
+      </div>
+      <div class="credit">© นางสาววัชราพรรณ ต้นเสนา<br>นักปฏิบัติการฉุกเฉินการแพทย์</div>
+    </div>
+    <aside id="aside">
+      <div class="ahead">
+        <h2>อาคารทั้งหมด 31 แห่ง <button class="x close-aside" id="aClose" type="button" aria-label="ปิดรายชื่อ">×</button></h2>
+        <input id="q" type="search" placeholder="ค้นหาอาคาร เช่น OPD, ไตเทียม" autocomplete="off">
+      </div>
+      <div class="list" id="list"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+const K=0.866;
+const HOME=Math.PI;let ANG=HOME,CA=-1,SA=0;const CX=480,CY=570;
+function setAng(a){ANG=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);CA=Math.cos(ANG);SA=Math.sin(ANG)}setAng(HOME);
+function rotN(nx,ny,a){const c=a==null?CA:Math.cos(a),si=a==null?SA:Math.sin(a);return[nx*c-ny*si,nx*si+ny*c]}
+function rot(x,y,a){const r=rotN(x-CX,y-CY,a);return[CX+r[0],CY+r[1]]}
+function blend(cols,ws){let t=0,acc=[0,0,0];cols.forEach((c,i)=>{const w=ws[i];if(w<=0)return;const h=hex(c);acc=acc.map((v,j)=>v+h[j]*w);t+=w});return'#'+acc.map(v=>Math.round(v/t).toString(16).padStart(2,'0')).join('')}
+function hull(P2){P2=P2.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const p of P2){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+  for(const p of P2.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+  return lo.slice(0,-1).concat(up.slice(0,-1))}
+const Pv=(x,y,z=0)=>[(x-y)*K,(x+y)*0.5-z];
+const P=(x,y,z=0)=>{const r=rot(x,y);return Pv(r[0],r[1],z)};
+const kk=(x,y)=>{const r=rot(x,y);return r[0]+r[1]};
+function vis(n){const r=rotN(n[0],n[1]);if(r[0]+r[1]<=0.01)return null;return Math.max(0,Math.min(1,(r[1]-r[0]+1)/2))}
+const sh=(l,rr,t)=>mix(rr,l,t);
+const FACES=(x0,y0,x1,y1)=>[{a:[x0,y1],b:[x1,y1],n:[0,1]},{a:[x1,y0],b:[x1,y1],n:[1,0]},{a:[x0,y0],b:[x1,y0],n:[0,-1]},{a:[x0,y0],b:[x0,y1],n:[-1,0]}];
+const pts=a=>a.map(p=>{const q=P(p[0],p[1],p[2]||0);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ');
+const poly=(a,fill,cls='')=>`<polygon points="${pts(a)}" fill="${fill}"${cls?` class="${cls}"`:''}/>`;
+function hex(c){c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))}
+function mix(c,d,t){const a=hex(c),b=hex(d);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+const lighten=(c,t)=>mix(c,'#ffffff',t), darken=(c,t)=>mix(c,'#0b1410',t);
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+
+/* ---------- data (coordinates traced from the hand-made 2D plan, north = up) ---------- */
+const B=[
+ {n:1,name:'ตึกอุบัติเหตุและฉุกเฉิน (ER)',c:'#36a2e6',p:[[207,292,270,393]],f:2},
+ {n:2,name:'ตึกผู้ป่วยนอก (OPD)',c:'#2f68d8',p:[[207,405,287,520]],f:4},
+ {n:3,name:'ตึกพวงชมพู',c:'#e0509a',p:[[182,545,290,590]],f:2},
+ {n:4,name:'หอผู้ป่วยรักษ์ใจปันสุข',c:'#f2bf22',p:[[208,633,288,670]],f:2},
+ {n:5,name:'อาคารพระอาจารย์ทองปาน (เรือรัง)',c:'#c94f5a',p:[[340,178,425,232]],f:2},
+ {n:6,name:'ตึกปาริฉัตร',c:'#dc5a2c',p:[[340,325,450,375]],f:2},
+ {n:7,name:'ตึก X-ray, ห้องแลป, ICU',c:'#f4b62e',p:[[340,393,418,508],[306,478,340,508,1]],f:3},
+ {n:8,name:'ห้องคลอด, ตึกศัลยกรรม',c:'#c94f5a',p:[[332,533,428,592]],f:3},
+ {n:9,name:'ตึกกายภาพบำบัด',c:'#dc5a2c',p:[[477,325,555,368]],f:1},
+ {n:10,name:'ตึกเหลือง',c:'#f6cd1f',p:[[515,178,628,230]],f:2},
+ {n:11,name:'อาคารคลังยา',c:'#e9a325',p:[[457,385,500,415]],f:1},
+ {n:12,name:'คลังพัสดุ',c:'#e9a325',p:[[453,462,510,502]],f:1},
+ {n:13,name:'ซ่อมบำรุง',c:'#e9a325',p:[[527,462,588,502]],f:1},
+ {n:14,name:'โภชนาการ',c:'#efb230',p:[[457,537,510,575]],f:1},
+ {n:15,name:'ซักฟอก',c:'#efb230',p:[[530,537,580,575]],f:1},
+ {n:16,name:'ห้องฝากครรภ์',c:'#f0b62a',p:[[308,690,360,730]],f:1},
+ {n:17,name:'กลุ่มงานอาชีวเวชกรรม, งานเภสัชปฐมภูมิ',c:'#e0492a',p:[[298,748,335,790]],f:1},
+ {n:18,name:'องค์กรแพทย์',c:'#cf4b2c',p:[[337,742,380,797]],f:2},
+ {n:19,name:'ศูนย์ไตเทียม',c:'#f0ae2a',p:[[382,724,428,797]],f:2},
+ {n:20,name:'ตึกหลอดเลือดสมอง (Stroke)',c:'#58b6ea',p:[[430,745,492,792]],f:2},
+ {n:21,name:'อาคาร CAPD',c:'#b9781f',p:[[445,612,512,640]],f:1},
+ {n:22,name:'หมวดยานพาหนะ',c:'#47a84d',p:[[517,612,583,640]],f:1},
+ {n:23,name:'โซน D',c:'#b7bec5',p:[[400,662,433,690]],f:1},
+ {n:24,name:'ตึกลีลาวดี',c:'#f0a92a',p:[[445,650,475,695]],f:1},
+ {n:25,name:'เครื่องมือแพทย์',c:'#b9781f',p:[[305,612,367,638]],f:1},
+ {n:26,name:'จ่ายกลาง',c:'#b9781f',p:[[372,612,430,638]],f:1},
+ {n:27,name:'อาคาร CAPD',c:'#58b6ea',p:[[128,738,168,793]],f:1},
+ {n:28,name:'อาคารเคมีบำบัด',c:'#4aa6e6',p:[[170,748,224,790],[226,748,285,790]],f:1},
+ {n:29,name:'ตึก ร.10',c:'#c94f5a',p:[[407,825,472,875]],f:2},
+ {n:30,name:'ตึกแพทย์แผนไทย',c:'#f4c02a',p:[[500,825,588,866]],f:1},
+ {n:31,name:'โรงอาหาร',c:'#f4c02a',p:[[135,825,213,880]],f:1},
+];
+const CAMPUS=[82,165,900,932];
+
+/* ---------- primitives ---------- */
+let G=[],OBJ=[],LBL=[];
+function slab(x0,y0,x1,y1,top,side,th){ // raised ground tile
+  FACES(x0,y0,x1,y1).forEach(f=>{const v=vis(f.n);if(v)G.push(poly([[...f.a,0],[...f.b,0],[...f.b,-th],[...f.a,-th]],sh(side,darken(side,.12),v)))});
+  G.push(poly([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],top));
+}
+const rect=(x0,y0,x1,y1,fill,z=0)=>poly([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],fill);
+function road(x0,y0,x1,y1,main){
+  G.push(rect(x0,y0,x1,y1,main?'#5f666d':'#cfc8bc'));
+  if(main){const h=(x1-x0)>(y1-y0);const s=[];
+    if(h){const y=(y0+y1)/2;for(let x=x0+4;x<x1-8;x+=16)s.push(rect(x,y-.7,x+8,y+.7,'#f3f0e6'))}
+    else{const x=(x0+x1)/2;for(let y=y0+4;y<y1-8;y+=16)s.push(rect(x-.7,y,x+.7,y+8,'#f3f0e6'))}
+    G.push(s.join(''));}
+  else{ // curb lines
+    G.push(rect(x0,y0,x1,y1,'none'));}
+}
+function box(x0,y0,x1,y1,z0,h,top,left,right,cls){
+  let s='';
+  FACES(x0,y0,x1,y1).forEach(f=>{const v=vis(f.n);if(v)s+=poly([[...f.a,z0],[...f.b,z0],[...f.b,z0+h],[...f.a,z0+h]],sh(left,right,v),cls)});
+  return s+poly([[x0,y0,z0+h],[x1,y0,z0+h],[x1,y1,z0+h],[x0,y1,z0+h]],top,cls);
+}
+function windows(x0,y0,x1,y1,floors,FH){
+  let s='';const W='#7ea9cf',Wd='#5f88ad';
+  FACES(x0,y0,x1,y1).forEach(f=>{const v=vis(f.n);if(!v)return;
+    const L=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1]),ux=(f.b[0]-f.a[0])/L,uy=(f.b[1]-f.a[1])/L;
+    for(let fl=0;fl<floors;fl++){const za=fl*FH+4,zb=za+5.5;
+      for(let t=5;t<L-6;t+=9){const p=[f.a[0]+ux*t,f.a[1]+uy*t],q=[p[0]+ux*5,p[1]+uy*5];
+        s+=poly([[...p,za],[...q,za],[...q,zb],[...p,zb]],sh(W,Wd,v))}}
+  });
+  return s;
+}
+function hipRoof(x0,y0,x1,y1,z,c){
+  const o=2.5;x0-=o;y0-=o;x1+=o;y1+=o;
+  const w=x1-x0,d=y1-y0,rh=Math.min(Math.min(w,d)*0.32,18);
+  const C4=[c,darken(c,.2),lighten(c,.25),lighten(c,.12)];const col=n=>{const r=rotN(n[0],n[1]);return blend(C4,[r[1],r[0],-r[1],-r[0]])};
+  let F;
+  if(w>=d){const cy=(y0+y1)/2,a=[x0+d/2,cy,z+rh],b=[x1-d/2,cy,z+rh];
+    F=[{p:[[x0,y0,z],[x1,y0,z],b,a],n:[0,-1],e:[[x0,y0],[x1,y0]]},{p:[[x0,y0,z],[x0,y1,z],a],n:[-1,0],e:[[x0,y0],[x0,y1]]},
+       {p:[[x0,y1,z],[x1,y1,z],b,a],n:[0,1],e:[[x0,y1],[x1,y1]]},{p:[[x1,y0,z],[x1,y1,z],b],n:[1,0],e:[[x1,y0],[x1,y1]]}];
+  }else{const cx=(x0+x1)/2,a=[cx,y0+w/2,z+rh],b=[cx,y1-w/2,z+rh];
+    F=[{p:[[x0,y0,z],[x1,y0,z],a],n:[0,-1],e:[[x0,y0],[x1,y0]]},{p:[[x0,y0,z],[x0,y1,z],b,a],n:[-1,0],e:[[x0,y0],[x0,y1]]},
+       {p:[[x0,y1,z],[x1,y1,z],b],n:[0,1],e:[[x0,y1],[x1,y1]]},{p:[[x1,y0,z],[x1,y1,z],b,a],n:[1,0],e:[[x1,y0],[x1,y1]]}];
+  }
+  let back='',front='',fas='';
+  F.forEach(f=>{const v=vis(f.n),sv=poly(f.p,col(f.n),'stroke');if(v){front+=sv;const[a,b]=f.e;fas+=poly([[...a,z],[...b,z],[...b,z-1.6],[...a,z-1.6]],darken(c,.4-.1*v))}else back+=sv});
+  return {s:back+front+fas,rh};
+}
+function building(x0,y0,x1,y1,floors,c,low){
+  const FH=11,h=floors*FH+3;
+  const wl=mix(c,'#fbf6ec',.84),wr=darken(wl,.16);
+  let s=box(x0,y0,x1,y1,0,h,wl,wl,wr,'stroke');
+  s+=windows(x0,y0,x1,y1,floors,FH);
+  // door / base band
+  s+=poly([[x0,y1,0],[x1,y1,0],[x1,y1,2],[x0,y1,2]],darken(wl,.25));
+  const r=hipRoof(x0,y0,x1,y1,h,c);
+  return {s:s+r.s,top:h+r.rh};
+}
+function shadow(x0,y0,x1,y1,h){const k=h*0.55;
+  const c4=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>rot(p[0],p[1]));const all=c4.concat(c4.map(p=>[p[0]+k,p[1]-k*.15]));
+  const q=hull(all).map(p=>Pv(p[0],p[1]).map(v=>v.toFixed(1)).join(',')).join(' ');
+  G.push(`<polygon points="${q}" fill="rgba(30,45,30,.16)"/>`);}
+function tree(x,y,s=1,kind){
+  kind=kind||(rnd()<.25?'pine':'round');
+  const [X,Y]=P(x,y);let o=`<ellipse cx="${(X+3*s).toFixed(1)}" cy="${(Y+1).toFixed(1)}" rx="${(6*s).toFixed(1)}" ry="${(3*s).toFixed(1)}" fill="rgba(30,50,30,.18)"/>`;
+  o+=`<rect x="${(X-1*s).toFixed(1)}" y="${(Y-7*s).toFixed(1)}" width="${(2*s).toFixed(1)}" height="${(7*s).toFixed(1)}" fill="#7a5a3a"/>`;
+  if(kind==='pine'){o+=`<path d="M${X} ${Y-26*s}L${X+7*s} ${Y-5*s}H${X-7*s}Z" fill="#2f8a4a"/><path d="M${X} ${Y-26*s}L${X+7*s} ${Y-5*s}H${X}Z" fill="#256f3b"/>`}
+  else{const g=['#4caf50','#5cb85c','#43a047'][Math.floor(rnd()*3)];
+    o+=`<circle cx="${X}" cy="${(Y-13*s).toFixed(1)}" r="${(7.5*s).toFixed(1)}" fill="${darken(g,.15)}"/><circle cx="${(X-1.6*s).toFixed(1)}" cy="${(Y-14.5*s).toFixed(1)}" r="${(5.6*s).toFixed(1)}" fill="${g}"/><circle cx="${(X-3*s).toFixed(1)}" cy="${(Y-16.5*s).toFixed(1)}" r="${(2.2*s).toFixed(1)}" fill="${lighten(g,.35)}"/>`}
+  OBJ.push({k:kk(x,y),s:o});
+}
+const CARS=['#e53935','#1e88e5','#fdd835','#f5f5f5','#455a64','#8e24aa','#43a047','#fb8c00','#90a4ae'];
+function car(x,y,dir,c){
+  c=c||CARS[Math.floor(rnd()*CARS.length)];
+  const L=9,W=4.6;let x0,y0,x1,y1;
+  if(dir==='x'){x0=x-L/2;x1=x+L/2;y0=y-W/2;y1=y+W/2}else{x0=x-W/2;x1=x+W/2;y0=y-L/2;y1=y+L/2}
+  let s=box(x0,y0,x1,y1,0,2.6,c,darken(c,.08),darken(c,.25));
+  const ix=dir==='x'?[x0+2,y0+.6,x1-2.5,y1-.6]:[x0+.6,y0+2,x1-.6,y1-2.5];
+  s+=box(ix[0],ix[1],ix[2],ix[3],2.6,2,lighten(c,.15),'#3b4a58','#2c3844');
+  OBJ.push({k:kk(x,y),s});
+}
+function lot(x0,y0,x1,y1,dir,fill=.7){
+  G.push(rect(x0,y0,x1,y1,'#8c9298'));
+  const st=[];
+  if(dir==='x'){ // cars parked along y (stalls stacked in rows along x)
+    for(let x=x0+3;x<x1-6;x+=7){st.push(rect(x,y0+1,x+.5,y0+11,'#eef0f2'));if(y1-y0>24)st.push(rect(x,y1-11,x+.5,y1-1,'#eef0f2'));
+      if(rnd()<fill)car(x+3.5,y0+6,'y');if(y1-y0>24&&rnd()<fill)car(x+3.5,y1-6,'y')}
+  }else{
+    for(let y=y0+3;y<y1-6;y+=7){st.push(rect(x0+1,y,x0+11,y+.5,'#eef0f2'));if(x1-x0>24)st.push(rect(x1-11,y,x1-1,y+.5,'#eef0f2'));
+      if(rnd()<fill)car(x0+6,y+3.5,'x');if(x1-x0>24&&rnd()<fill)car(x1-6,y+3.5,'x')}
+  }
+  G.push(st.join(''));
+}
+function pSign(x,y){const [X,Y]=P(x,y);OBJ.push({k:kk(x,y),s:`<rect x="${X-.6}" y="${Y-16}" width="1.2" height="16" fill="#6b7680"/><rect x="${X-5}" y="${Y-25}" width="10" height="10" rx="2" fill="#1e63c6"/><text x="${X}" y="${Y-17.2}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" font-family="Prompt,sans-serif">P</text>`})}
+function smallBox(x0,y0,x1,y1,h,c){OBJ.push({k:kk((x0+x1)/2,(y0+y1)/2),s:box(x0,y0,x1,y1,0,h,lighten(c,.2),c,darken(c,.2),'stroke')})}
+function pavilion(x,y,c){const s=building(x-6,y-6,x+6,y+6,1,c);OBJ.push({k:kk(x,y),s:s.s})}
+function generic(x0,y0,x1,y1,floors,c){shadow(x0,y0,x1,y1,floors*11);const b=building(x0,y0,x1,y1,floors,c);OBJ.push({k:kk((x0+x1)/2,(y0+y1)/2),s:b.s})}
+function tag(x,y,z,text){LBL.push({x,y,z,text})}
+
+const world=document.getElementById('world');
+function build(){
+G=[];OBJ=[];LBL=[];seed=7;
+/* ---------- scene ---------- */
+// ground: outer town grass, then campus plaza
+slab(-90,40,1010,1075,'#b5dc95','#8d6b4a',16);
+// town blocks outside
+G.push(rect(-90,40,1010,132,'#cfe6b9'),rect(-90,968,1010,1075,'#cfe6b9'),rect(-90,132,42,968,'#cfe6b9'),rect(940,132,1010,968,'#cfe6b9'));
+// main roads
+road(-90,134,1010,162,true); road(-90,936,1010,964,true); road(48,134,78,1075,true); road(904,40,932,1075,true);
+// road labels
+function roadText(x,y,txt,axis){const [X,Y]=P(x,y);const o=P(0,0);
+  let a=axis==='x'?[1,0]:[0,1];let ua=P(a[0],a[1]);ua=[ua[0]-o[0],ua[1]-o[1]];if(ua[0]<0){a=[-a[0],-a[1]];ua=[-ua[0],-ua[1]]}
+  let b=[-a[1],a[0]];let ub=P(b[0],b[1]);ub=[ub[0]-o[0],ub[1]-o[1]];if(ua[0]*ub[1]-ua[1]*ub[0]<0)ub=[-ub[0],-ub[1]];
+  const m=`matrix(${ua[0].toFixed(3)},${ua[1].toFixed(3)},${ub[0].toFixed(3)},${ub[1].toFixed(3)},${X.toFixed(1)},${Y.toFixed(1)})`;
+  G.push(`<text transform="${m}" font-size="9" font-family="Prompt,sans-serif" font-weight="600" fill="#ffffff" fill-opacity=".9" text-anchor="middle" dominant-baseline="middle">${txt}</text>`)}
+roadText(640,150,'ถนนเทิดพระเกียรติ','x'); roadText(640,950,'ถนนภูมิภักดี','x'); roadText(63,360,'ถนนเจริญชัย','y'); roadText(918,560,'ถนนสีหพนม','y');
+// campus base
+G.push(rect(CAMPUS[0],CAMPUS[1],CAMPUS[2],CAMPUS[3],'#ece2d4'));
+G.push(poly([[CAMPUS[0],CAMPUS[3],0],[CAMPUS[2],CAMPUS[3],0],[CAMPUS[2],CAMPUS[3],3],[CAMPUS[0],CAMPUS[3],3]],'#d9cfc0'));
+// lawns
+[[86,168,200,256],[86,262,138,592],[86,598,112,930],[640,168,898,808],[124,822,290,930],[300,822,400,930],[596,822,898,930],[190,280,203,395],[190,405,203,520],[440,168,512,232]].forEach(r=>G.push(rect(...r,'#9fd27f')));
+// sports field (bottom-right, per satellite)
+G.push(rect(660,822,880,920,'#6fbf55'));const fl='#e9f5e1';
+G.push(`<polygon points="${pts([[672,830],[868,830],[868,912],[672,912]])}" fill="none" stroke="${fl}" stroke-width="1.2"/>`,`<polyline points="${pts([[770,830],[770,912]])}" fill="none" stroke="${fl}" stroke-width="1.2"/>`);
+{const [X,Y]=P(770,871);G.push(`<ellipse cx="${X}" cy="${Y}" rx="15" ry="8.7" fill="none" stroke="${fl}" stroke-width="1.2"/>`)}
+// internal roads
+[[180,262,628,272],[176,262,186,820],[598,262,608,820],[112,598,630,607],[112,810,612,820],[112,598,122,820],[291,598,300,820],[481,700,490,820],[300,445,625,453],[432,385,440,600],[325,381,440,389],[112,700,180,708],[78,268,180,276],[78,575,180,583],[291,820,300,936],[481,820,490,936],[440,165,448,262],[300,265,309,600]].forEach(r=>road(...r,false));
+// pool
+G.push(rect(518,372,588,412,'#d7e7ee'),rect(522,376,584,408,'#5cc6ee'),rect(526,380,566,392,'#8ad9f5'));
+// parking lots
+lot(214,176,326,246,'x',.85); lot(346,280,548,316,'x',.75); lot(142,290,176,560,'y',.5); lot(488,660,640,806,'x',.35); lot(126,712,168,800,'y',.7); lot(640,600,700,640,'x',.4);
+lot(124,612,176,692,'y',.3);
+// shadows + buildings
+const tops={};
+B.forEach(b=>{b.p.forEach(p=>shadow(p[0],p[1],p[2],p[3],(p[4]||b.f)*11+8))});
+B.forEach(b=>{
+  b.p.forEach((p,i)=>{
+    const fl=p[4]||b.f;const r=building(p[0],p[1],p[2],p[3],fl,b.c);
+    OBJ.push({k:kk((p[0]+p[2])/2,(p[1]+p[3])/2),s:`<g class="bld" data-b="${b.n}"><g class="body">${r.s}</g></g>`});
+    if(i===0){tops[b.n]=r.top}
+  });
+  const p=b.p[0];b.cx=(p[0]+p[2])/2;b.cy=(p[1]+p[3])/2;b.top=tops[b.n];
+});
+// unlabeled buildings from the plan
+generic(457,178,503,225,1,'#c94f5a');
+// staff housing area (east side, per satellite) – unlabeled
+for(let r=0;r<5;r++)for(let c=0;c<4;c++){const x=660+c*58,y=190+r*78; if(y>560&&c>2)continue; generic(x,y,x+34,y+26,1,['#8fa3b0','#a7b6a0','#b49a86'][ (r+c)%3])}
+// small utility boxes
+smallBox(310,423,326,439,8,'#9aa3aa'); smallBox(310,522,326,538,8,'#9aa3aa'); smallBox(572,896,588,912,8,'#9aa3aa');
+// gazebos
+pavilion(232,618,'#d64a2c'); pavilion(264,618,'#d64a2c');
+// guard houses
+smallBox(126,276,140,290,9,'#d8d2c4'); smallBox(126,560,140,574,9,'#d8d2c4');
+// kiosk / shop
+smallBox(112,310,130,326,9,'#f08a5d'); smallBox(258,720,276,736,9,'#f08a5d');
+// ATM
+smallBox(334,902,346,914,11,'#2d6fd1');
+// gates (bottom)
+[[270,322],[460,512]].forEach(([a,b])=>{OBJ.push({k:kk((a+b)/2,930),s:box(a,926,a+6,931,0,14,'#9c6b3f','#8a5a32','#6f4625')+box(b-6,926,b,931,0,14,'#9c6b3f','#8a5a32','#6f4625')+box(a+6,928,b-6,930,0,9,'#b07a48','#a06c3c','#84552d')})});
+// shrine (golden) top-left + Buddha shrine bottom
+function shrine(x,y){OBJ.push({k:kk(x,y),s:box(x-7,y-7,x+7,y+7,0,4,'#efe6d6','#d9cdb8','#c2b49c')+box(x-4,y-4,x+4,y+4,4,8,'#f1c232','#e0ad1f','#c28f12')+hipRoof(x-5,y-5,x+5,y+5,12,'#e0a91a').s})}
+shrine(185,225); shrine(255,862);
+// flag pole
+{const [X,Y]=P(118,440);OBJ.push({k:kk(118,440),s:`<rect x="${X-.7}" y="${Y-46}" width="1.4" height="46" fill="#cfd6db"/><g transform="translate(${X+.7},${Y-46})"><rect width="16" height="10" fill="#a51931"/><rect y="1.7" width="16" height="6.6" fill="#f4f5f8"/><rect y="3.3" width="16" height="3.4" fill="#2d2a4a"/></g>`})}
+// ambulance
+car(160,360,'y','#ffffff');{const [X,Y]=P(160,360,5.2);OBJ.push({k:kk(161,361),s:`<rect x="${X-2}" y="${Y-1.2}" width="4" height="1.4" fill="#e53935"/>`})}
+// traffic light bottom-left corner
+{const [X,Y]=P(42,968);OBJ.push({k:kk(42,968),s:`<rect x="${X-.8}" y="${Y-30}" width="1.6" height="30" fill="#39424a"/><rect x="${X-3.5}" y="${Y-44}" width="7" height="16" rx="2" fill="#222b31"/><circle cx="${X}" cy="${Y-40}" r="1.9" fill="#ef5350"/><circle cx="${X}" cy="${Y-36}" r="1.9" fill="#ffca28"/><circle cx="${X}" cy="${Y-32}" r="1.9" fill="#66bb6a"/>`})}
+// P signs
+[[210,268],[330,262],[560,262],[150,412],[150,610],[205,700],[478,580],[548,580],[540,770],[110,850],[540,890],[245,525]].forEach(p=>pSign(...p));
+// hedges next to ER / OPD
+[[190,282,203,392],[190,407,203,518]].forEach(r=>{for(let y=r[1]+4;y<r[3]-2;y+=7)tree(196,y,.5,'round')});
+// trees in lawns
+function scatter(x0,y0,x1,y1,n){for(let i=0;i<n;i++)tree(x0+rnd()*(x1-x0),y0+rnd()*(y1-y0),.8+rnd()*.5)}
+scatter(96,176,170,250,10); for(let y=300;y<590;y+=24)tree(100+rnd()*20,y,.95);
+for(let y=620;y<925;y+=26)tree(96,y,.9);
+scatter(135,885,280,925,5); scatter(310,885,395,925,4); scatter(600,826,650,925,4);
+for(let x=652;x<900;x+=22)tree(x,812+rnd()*4,.9); for(let x=600;x<900;x+=26)tree(x,174,.9,'pine');
+for(let y=240;y<800;y+=34)tree(890,y,.9,'pine');
+[[600,470],[600,530],[600,590],[420,270],[300,250],[180,650],[300,665],[380,665],[560,710],[620,660],[620,720]].forEach(p=>tree(...p,.9));
+// outside town context (unlabeled) + landmarks
+generic(-70,420,20,560,2,'#9b8b7a'); tag(-25,490,40,'ศาลสว่างแดนดิน');
+generic(260,982,420,1050,2,'#7c8fa0'); tag(340,1016,40,'ที่ว่าการอำเภอสว่างแดนดิน');
+generic(-70,190,20,260,1,'#a7b6a0'); generic(-70,620,20,700,1,'#b49a86'); generic(-70,780,20,880,1,'#a7b6a0');
+generic(80,982,200,1040,1,'#b49a86'); generic(470,982,600,1040,1,'#a7b6a0'); generic(650,982,820,1040,1,'#8fa3b0');
+generic(150,55,300,118,1,'#b49a86'); generic(380,55,520,118,1,'#8fa3b0'); generic(620,55,860,118,1,'#a7b6a0'); generic(950,300,1000,420,1,'#b49a86'); generic(950,600,1000,760,1,'#8fa3b0');
+for(let x=-60;x<1000;x+=46)tree(x,964+10+rnd()*6,.9); for(let y=170;y<930;y+=40)tree(32+rnd()*6,y,.8); for(let x=40;x<1000;x+=60)tree(x,124,.8);
+
+/* ---------- render ---------- */
+OBJ.sort((a,b)=>a.k-b.k);
+let badges='';
+B.forEach(b=>{const [X,Y]=P(b.cx,b.cy,b.top+4);b.X=X;b.Y=Y;
+  badges+=`<g class="badge" data-b="${b.n}" transform="translate(${X.toFixed(1)},${Y.toFixed(1)})"><g class="sc">
+  <path d="M0 6 -4 -1h8z" fill="#1d2b3a"/><circle class="c" cy="-9" r="10.5" fill="#1d2b3a" stroke="#fff" stroke-width="2"/>
+  <text y="-5.2" text-anchor="middle" font-size="${b.n>9?10:11}" font-weight="700" fill="#fff" font-family="Prompt,sans-serif">${b.n}</text>
+  <g class="nm"><rect class="pill" x="-40" y="-40" height="17" rx="8.5" fill="#ffffff" stroke="#1d2b3a" stroke-opacity=".15"/><text class="nt" y="-28.2" text-anchor="middle" font-size="10" font-weight="500" fill="#1d2b3a" font-family="IBM Plex Sans Thai,Prompt,sans-serif">${b.name}</text></g>
+  </g></g>`});
+let tags='';
+LBL.forEach(l=>{const [X,Y]=P(l.x,l.y,l.z);tags+=`<g transform="translate(${X.toFixed(1)},${Y.toFixed(1)})"><g class="sc2"><rect class="pill" x="-50" y="-11" height="20" rx="10" fill="#33413a" fill-opacity=".85"/><text class="nt" y="3.5" text-anchor="middle" font-size="10.5" fill="#fff" font-family="IBM Plex Sans Thai,Prompt,sans-serif">${l.text}</text></g></g>`});
+world.innerHTML=`<g>${G.join('')}</g><g>${OBJ.map(o=>o.s).join('')}</g><g id="tags">${tags}</g><g id="badges">${badges}</g>`;
+
+sizePills();
+const [nx,ny]=[P(0,-1),P(0,0)];document.getElementById('needle').setAttribute('transform',`rotate(${(Math.atan2(nx[0]-ny[0],-(nx[1]-ny[1]))*180/Math.PI).toFixed(1)})`);
+}
+function sizePills(){document.querySelectorAll('#map .pill').forEach(r=>{const t=r.parentNode.querySelector('.nt');const w=t.getComputedTextLength()+16;r.setAttribute('x',-w/2);r.setAttribute('width',w)})}
+build(); if(document.fonts&&document.fonts.ready)document.fonts.ready.then(sizePills);
+
+/* ---------- pan / zoom ---------- */
+const svg=document.getElementById('map'),stage=document.getElementById('stage');
+const bounds=()=>{const c=[[0,110],[960,110],[960,1000],[0,1000]].map(p=>P(...p));const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys)-50,y1:Math.max(...ys)+16}};
+let s=1,tx=0,ty=0,fit=1;
+let scEls=[],sc2=[];function grab(){scEls=[...document.querySelectorAll('#map .sc')];sc2=[...document.querySelectorAll('#map .sc2')]}grab();
+function apply(){
+  world.setAttribute('transform',`translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${s.toFixed(4)})`);
+  const r=s/fit,k=Math.pow(r,0.35)/s*Math.min(1.25,Math.max(.8,fit*1.5));
+  scEls.forEach(e=>e.setAttribute('transform',`scale(${k.toFixed(4)})`));
+  sc2.forEach(e=>e.setAttribute('transform',`scale(${k.toFixed(4)})`));
+  svg.classList.toggle('near',r>2.2);
+}
+function doFit(){const BOUNDS=bounds();const W=stage.clientWidth,H=stage.clientHeight;const bw=BOUNDS.x1-BOUNDS.x0,bh=BOUNDS.y1-BOUNDS.y0;
+  fit=Math.min(W/bw,H/bh)*0.98;s=fit;tx=W/2-(BOUNDS.x0+bw/2)*s;ty=H/2-(BOUNDS.y0+bh/2)*s;apply()}
+function setView(a){const W=stage.clientWidth,H=stage.clientHeight;
+  const wx=(W/2-tx)/s,wy=(H/2-ty)/s;const vx=(wx/K+2*wy)/2,vy=(2*wy-wx/K)/2;
+  const m=rot(vx,vy,-ANG);setAng(a);build();grab();
+  const p=P(m[0],m[1]);tx=W/2-p[0]*s;ty=H/2-p[1]*s;apply();if(selN!=null)mark(selN)}
+let pendAng=null,rafR=0;
+function rotateBy(da){pendAng=(pendAng==null?ANG:pendAng)+da;if(!rafR)rafR=requestAnimationFrame(()=>{rafR=0;const a=pendAng;pendAng=null;setView(a)});hideHint()}
+let ranim=0;function rotateTo(target,ms=420){cancelAnimationFrame(ranim);let d=target-ANG;d=((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+  const a0=ANG,t0=performance.now();if(matchMedia('(prefers-reduced-motion:reduce)').matches)ms=1;
+  const step=t=>{let u=Math.min(1,(t-t0)/ms);u=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;setView(a0+d*u);if(u<1)ranim=requestAnimationFrame(step)};ranim=requestAnimationFrame(step);hideHint()}
+function rotate(d){rotateTo(Math.round((ANG+d*Math.PI/2)/(Math.PI/2))*(Math.PI/2),320)}
+function clampS(v){return Math.max(fit*.7,Math.min(fit*10,v))}
+function zoomAt(f,cx,cy){const ns=clampS(s*f);const k=ns/s;tx=cx-(cx-tx)*k;ty=cy-(cy-ty)*k;s=ns;apply()}
+let anim=null;
+function animateTo(ns,ntx,nty,ms=450){cancelAnimationFrame(anim);const s0=s,x0=tx,y0=ty,t0=performance.now();
+  const red=matchMedia('(prefers-reduced-motion:reduce)').matches;if(red)ms=1;
+  const step=t=>{let u=Math.min(1,(t-t0)/ms);u=1-Math.pow(1-u,3);s=s0+(ns-s0)*u;tx=x0+(ntx-x0)*u;ty=y0+(nty-y0)*u;apply();if(u<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+function zoomBtn(f){const W=stage.clientWidth,H=stage.clientHeight;const ns=clampS(s*f),k=ns/s;animateTo(ns,W/2-(W/2-tx)*k,H/2-(H/2-ty)*k,250)}
+function flyTo(b){const W=stage.clientWidth,H=stage.clientHeight;const ns=Math.max(s,fit*3.4);
+  const wy=b.Y-10; let cx=W/2, cy=H*0.42; animateTo(ns,cx-b.X*ns,cy-wy*ns)}
+
+const ptrs=new Map();let twist=0,moved=0,downT=0,last=null,lastTap=0;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('.card,.zoom,.credit,.compass'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){moved=0;downT=performance.now()}last=null;twist=0;stage.classList.add('drag');cancelAnimationFrame(anim);hideHint()});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  const rect=stage.getBoundingClientRect();
+  if(ptrs.size===1){tx+=dx;ty+=dy;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;apply()}
+  else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2-rect.left,my=(a.y+b.y)/2-rect.top;
+    const ang=Math.atan2(b.y-a.y,b.x-a.x);if(last){tx+=mx-last.mx;ty+=my-last.my;zoomAt(d/last.d,mx,my);let da=ang-last.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;twist+=da;if(Math.abs(twist)>0.7){rotate(twist>0?-1:1);twist=0}}last={d,mx,my,ang};moved+=99}
+});
+function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);last=null;
+  if(ptrs.size===0){stage.classList.remove('drag');
+    if(moved<8&&performance.now()-downT<500){const now=performance.now();
+      const el=document.elementFromPoint(e.clientX,e.clientY);const g=el&&el.closest('[data-b]');
+      if(g)select(+g.dataset.b,true);
+      else if(now-lastTap<320){const r=stage.getBoundingClientRect();const W=stage.clientWidth,H=stage.clientHeight;const ns=clampS(s*2),k=ns/s,cx=e.clientX-r.left,cy=e.clientY-r.top;animateTo(ns,cx-(cx-tx)*k,cy-(cy-ty)*k,280)}
+      else select(null);
+      lastTap=now}}}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();const d=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(-d*(e.ctrlKey?0.01:0.0018)),e.clientX-r.left,e.clientY-r.top);hideHint()},{passive:false});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.getElementById('rl').onclick=()=>rotate(1);document.getElementById('rr').onclick=()=>rotate(-1);
+// compass: tap to return to the default view
+document.querySelector('.compass').addEventListener('click',()=>rotateTo(HOME));
+document.getElementById('zin').onclick=()=>zoomBtn(1.6);
+document.getElementById('zout').onclick=()=>zoomBtn(1/1.6);
+document.getElementById('zfit').onclick=()=>{const s0=s,x0=tx,y0=ty;doFit();const t=[s,tx,ty];s=s0;tx=x0;ty=y0;animateTo(...t)};
+window.addEventListener('resize',()=>{const r=s/fit;doFit();});
+const hint=document.getElementById('hint');function hideHint(){hint.classList.add('gone')}setTimeout(hideHint,6000);
+
+/* ---------- selection, card, list ---------- */
+const card=document.getElementById('card'),list=document.getElementById('list'),aside=document.getElementById('aside');
+const byN={};B.forEach(b=>byN[b.n]=b);
+function numColor(c){return darken(c,.12)}
+let selN=null;
+function mark(n){document.querySelectorAll(`#map [data-b="${n}"]`).forEach(e=>e.classList.add('sel'));const bg=document.querySelector(`#badges [data-b="${n}"]`);if(bg)bg.parentNode.appendChild(bg)}
+function select(n,fromMap){
+  document.querySelectorAll('#map .sel,.item.on').forEach(e=>e.classList.remove('sel','on'));
+  selN=n;
+  if(n==null){card.hidden=true;return}
+  const b=byN[n];
+  mark(n);
+  const it=list.querySelector(`[data-n="${n}"]`);if(it){it.classList.add('on');if(fromMap)it.scrollIntoView({block:'nearest'})}
+  document.getElementById('cNum').textContent=n;document.getElementById('cNum').style.background=numColor(b.c);
+  document.getElementById('cK').textContent='อาคารหมายเลข '+n;document.getElementById('cName').textContent=b.name;
+  card.hidden=false;
+  // bring badge to front
+  const bg=document.querySelector(`#badges [data-b="${n}"]`);if(bg)bg.parentNode.appendChild(bg);
+  if(!fromMap)flyTo(b);
+}
+document.getElementById('cClose').onclick=()=>select(null);
+list.innerHTML=B.map(b=>`<button class="item" type="button" data-n="${b.n}"><span class="dot" style="background:${numColor(b.c)}">${b.n}</span><span>${b.name}</span></button>`).join('');
+list.addEventListener('click',e=>{const it=e.target.closest('.item');if(!it)return;select(+it.dataset.n,false);if(innerWidth<900)aside.classList.remove('open')});
+document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
+  list.querySelectorAll('.item').forEach(it=>{const b=byN[it.dataset.n];it.hidden=q&&!(b.name.toLowerCase().includes(q)||String(b.n)===q)})});
+document.getElementById('toggleList').onclick=()=>aside.classList.toggle('open');
+document.getElementById('aClose').onclick=()=>aside.classList.remove('open');
+
+
+/* ---------- downloads ---------- */
+const dlBtn=document.getElementById('dlBtn'),dlMenu=document.getElementById('dlMenu'),toast=document.getElementById('toast');
+let toastT=0;function say(t,ms=2600){toast.textContent=t;toast.hidden=false;clearTimeout(toastT);if(ms)toastT=setTimeout(()=>toast.hidden=true,ms)}
+const dlP=(window.claude&&window.claude.use)?window.claude.use('downloads').catch(()=>null):Promise.resolve(undefined);
+async function saveFile(name,blob){
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename:name,data:blob});say('บันทึกไฟล์แล้ว')}catch(e){say(e&&e.code==='declined'?'ยกเลิกการดาวน์โหลด':'ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง')}return}
+  if(dl===null){say('หน้านี้ดาวน์โหลดไฟล์ไม่ได้ ลองเปิดในเบราว์เซอร์');return}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say('บันทึกไฟล์แล้ว');
+}
+async function mapPNG(){
+  const Bd=bounds(),bw=Bd.x1-Bd.x0,bh=Bd.y1-Bd.y0,W=4000,k=W/bw,H=Math.round(bh*k);
+  const c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('viewBox',`${Bd.x0} ${Bd.y0} ${bw} ${bh}`);
+  c.setAttribute('width',W);c.setAttribute('height',H);c.removeAttribute('class');c.removeAttribute('style');
+  c.querySelector('#world').removeAttribute('transform');
+  c.querySelectorAll('.sc,.sc2').forEach(e=>e.setAttribute('transform','scale(1)'));c.querySelectorAll('.nm').forEach(e=>e.remove());
+  c.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));
+  c.querySelectorAll('.stroke').forEach(e=>{e.setAttribute('stroke','rgba(20,30,25,.28)');e.setAttribute('stroke-width','.5');e.setAttribute('stroke-linejoin','round')});
+  const str=new XMLSerializer().serializeToString(c);
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str)});
+  const top=210,foot=120,cv=document.createElement('canvas');cv.width=W;cv.height=H+top+foot;const g=cv.getContext('2d');
+  const gr=g.createRadialGradient(W/2,cv.height*.45,100,W/2,cv.height*.45,W*.7);gr.addColorStop(0,'#e6f1df');gr.addColorStop(1,'#d3e6c8');g.fillStyle=gr;g.fillRect(0,0,cv.width,cv.height);
+  g.drawImage(img,0,top,W,H);
+  g.fillStyle='#1d2a35';g.font='700 92px Prompt, sans-serif';g.fillText('แผนผังโรงพยาบาลสมเด็จพระยุพราชสว่างแดนดิน',90,130);
+  g.fillStyle='#56636d';g.font='500 46px "IBM Plex Sans Thai", Prompt, sans-serif';g.fillText('อำเภอสว่างแดนดิน จังหวัดสกลนคร',94,188);
+  g.font='500 40px "IBM Plex Sans Thai", Prompt, sans-serif';g.fillText('© นางสาววัชราพรรณ ต้นเสนา · นักปฏิบัติการฉุกเฉินการแพทย์',94,H+top+70);
+  return await new Promise(ok=>cv.toBlob(ok,'image/png'));
+}
+async function getFile(path){const r=await fetch(path);if(!r.ok)throw new Error(r.status);return await r.blob()}
+function closeMenu(){dlMenu.hidden=true;dlBtn.setAttribute('aria-expanded','false')}
+dlBtn.addEventListener('click',e=>{e.stopPropagation();dlMenu.hidden=!dlMenu.hidden;dlBtn.setAttribute('aria-expanded',String(!dlMenu.hidden))});
+document.addEventListener('click',e=>{if(!dlMenu.hidden&&!e.target.closest('.dlwrap'))closeMenu()});
+dlMenu.addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;closeMenu();const k=b.dataset.dl;
+  try{
+    if(k==='view'){say('กำลังสร้างภาพแผนที่…',0);await (document.fonts?document.fonts.ready:0);const blob=await mapPNG();await saveFile('SWDCPH-map.png',blob)}
+    else if(k==='pdf'){say('กำลังเตรียมไฟล์…',0);await saveFile('SWDCPH-poster-A3.pdf',await getFile('poster-A3.pdf'))}
+    else {say('กำลังเตรียมไฟล์…',0);await saveFile('SWDCPH-poster-A3.png',await getFile('poster-A3.png'))}
+  }catch(err){say('สร้างไฟล์ไม่สำเร็จ ลองอีกครั้ง')}
+});
+
+doFit();
+})();
+</script>
+</body></html>
