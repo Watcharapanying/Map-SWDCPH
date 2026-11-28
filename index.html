@@ -24,7 +24,7 @@
   --bg:#141b17; --surface:#1d2621; --surface-2:#232e28; --fg:#e7efe9; --muted:#9fb0a6;
   --line:#2f3c35; --accent:#4fc49a; --accent-fg:#0d1a14; --badge:#0f1720; --sky:#1b2620;
   --shadow:0 8px 28px rgba(0,0,0,.45); color-scheme:dark}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0}
 .dlwrap{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 8px);width:min(300px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;z-index:20;display:flex;flex-direction:column;gap:2px}
@@ -466,7 +466,13 @@ function up(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);last=nu
       lastTap=now}}}
 stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();const d=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(Math.exp(-d*(e.ctrlKey?0.01:0.0018)),e.clientX-r.left,e.clientY-r.top);hideHint()},{passive:false});
-['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+// iOS: stop the browser from zooming the whole page on double-tap or pinch inside the map; the map zooms itself
+let lastTouchEnd=0;
+stage.addEventListener('touchend',e=>{const now=performance.now();if(now-lastTouchEnd<350&&!e.target.closest('button,input,.card'))e.preventDefault();lastTouchEnd=now},{passive:false});
+stage.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+stage.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.getElementById('rl').onclick=()=>rotate(1);document.getElementById('rr').onclick=()=>rotate(-1);
 // compass: tap to return to the default view
 document.querySelector('.compass').addEventListener('click',()=>rotateTo(HOME));
