@@ -15,10 +15,14 @@
 | `poster-A3.pdf` | โปสเตอร์ A3 แนวนอน สำหรับส่งพิมพ์ (ภาพเวกเตอร์ ขยายได้) |
 | `poster-A3.png` | โปสเตอร์เดียวกันในรูปแบบภาพ 4761×3369 px |
 | `poster-source/` | ไฟล์ต้นฉบับที่ใช้สร้างโปสเตอร์ |
+| `icons/` | ไอคอนแอป (SVG และ PNG ขนาด 32, 180, 192, 512) |
+| `manifest.webmanifest` | ตั้งค่าให้เพิ่มลงหน้าจอโฮมเป็นแอปได้ |
 
 ## เปิดเป็นเว็บด้วย GitHub Pages
 Settings → Pages → Source: **Deploy from a branch** → Branch: `main` / `(root)` → Save
 แล้วเว็บจะอยู่ที่ `https://watcharapanying.github.io/Map-SWDCPH/`
+
+บน iPad / iPhone เปิดเว็บใน Safari → ปุ่มแชร์ → **เพิ่มไปยังหน้าจอโฮม** จะได้ไอคอนแอป "แผนผัง รพ."
 
 ---
 © นางสาววัชราพรรณ ต้นเสนา · นักปฏิบัติการฉุกเฉินการแพทย์
