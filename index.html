@@ -133,7 +133,7 @@ svg.near .badge .nm{opacity:1}
         <div style="min-width:0"><div class="k" id="cK">อาคารหมายเลข 1</div><div class="n" id="cName"></div></div>
         <button class="x" id="cClose" type="button" aria-label="ปิด">×</button>
       </div>
-      <div class="credit">© นางสาววัชราพรรณ ต้นเสนา<br>นักปฏิบัติการฉุกเฉินการแพทย์</div>
+      <div class="credit">© นางสาววัชราพรรณ ตันเสนา<br>นักปฏิบัติการฉุกเฉินการแพทย์</div>
     </div>
     <aside id="aside">
       <div class="ahead">
@@ -529,7 +529,7 @@ async function mapPNG(){
   g.drawImage(img,0,top,W,H);
   g.fillStyle='#1d2a35';g.font='700 92px Prompt, sans-serif';g.fillText('แผนผังโรงพยาบาลสมเด็จพระยุพราชสว่างแดนดิน',90,130);
   g.fillStyle='#56636d';g.font='500 46px "IBM Plex Sans Thai", Prompt, sans-serif';g.fillText('อำเภอสว่างแดนดิน จังหวัดสกลนคร',94,188);
-  g.font='500 40px "IBM Plex Sans Thai", Prompt, sans-serif';g.fillText('© นางสาววัชราพรรณ ต้นเสนา · นักปฏิบัติการฉุกเฉินการแพทย์',94,H+top+70);
+  g.font='500 40px "IBM Plex Sans Thai", Prompt, sans-serif';g.fillText('© นางสาววัชราพรรณ ตันเสนา · นักปฏิบัติการฉุกเฉินการแพทย์',94,H+top+70);
   return await new Promise(ok=>cv.toBlob(ok,'image/png'));
 }
 async function getFile(path){const r=await fetch(path);if(!r.ok)throw new Error(r.status);return await r.blob()}
