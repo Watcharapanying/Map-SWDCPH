@@ -34,7 +34,7 @@ body{margin:0}
 .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 16px;font-size:13.5px;z-index:6;box-shadow:var(--shadow);max-width:calc(100% - 32px);text-align:center}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;overflow:hidden}
-.app{height:100%;display:grid;grid-template-rows:auto 1fr;}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr;overflow:hidden;overflow:clip}
 header{display:flex;align-items:center;gap:12px;padding-block:10px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:var(--surface);border-bottom:1px solid var(--line);z-index:5}
@@ -46,7 +46,7 @@ h1{font-family:var(--f-display);font-weight:600;font-size:clamp(15px,2.2vw,20px)
 .btn{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);
   border-radius:10px;padding:8px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .btn:focus-visible,.zbtn:focus-visible,.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.main{position:relative;display:grid;grid-template-columns:1fr auto;min-height:0}
+.main{position:relative;display:grid;grid-template-columns:1fr auto;min-height:0;overflow:hidden;overflow:clip}
 .stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,var(--sky),var(--bg));touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .stage.drag{cursor:grabbing}
 #map{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -66,7 +66,7 @@ h1{font-family:var(--f-display);font-weight:600;font-size:clamp(15px,2.2vw,20px)
 aside{width:320px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:4}
 .ahead{padding:14px 16px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
 .ahead h2{font-family:var(--f-display);font-size:16px;font-weight:600;margin:0;display:flex;justify-content:space-between;align-items:center}
-#q{font:inherit;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
+#q{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg)}
 .list{overflow:auto;padding:6px 8px 16px;flex:1;-webkit-overflow-scrolling:touch}
 .item{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--fg);background:transparent;border:0;border-radius:10px;padding:7px 8px;cursor:pointer}
 .item:hover{background:var(--surface-2)}
@@ -83,6 +83,8 @@ aside{width:320px;background:var(--surface);border-left:1px solid var(--line);di
   .main{grid-template-columns:1fr}
   .sub{display:none}
 }
+header{min-width:0;max-width:100vw;box-sizing:border-box}
+@media (max-width:560px){.lbl{display:none}.btn{padding:9px;gap:0}h1{font-size:15px}.mark{width:34px;height:40px}header{gap:10px}.hint{display:none}}
 @media (prefers-reduced-motion:reduce){aside{transition:none}.hint{transition:none}}
 /* map svg */
 .bld{cursor:pointer}
@@ -102,15 +104,15 @@ svg.near .badge .nm{opacity:1}
       <div class="sub">แตะอาคารเพื่อดูชื่อ · ลากเพื่อเลื่อน · จีบนิ้วเพื่อซูม · บิดสองนิ้วหรือกดปุ่มเพื่อหมุน</div>
     </div>
     <div class="dlwrap">
-      <button class="btn" id="dlBtn" type="button" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>ดาวน์โหลด</button>
+      <button class="btn" id="dlBtn" type="button" aria-label="ดาวน์โหลด" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">ดาวน์โหลด</span></button>
       <div class="menu" id="dlMenu" hidden>
         <button type="button" data-dl="view"><b>ภาพแผนที่ (PNG)</b><small>มุมที่หมุนอยู่ตอนนี้ ความละเอียดสูง</small></button>
         <button type="button" data-dl="pdf"><b>โปสเตอร์ A3 (PDF)</b><small>พร้อมรายชื่ออาคาร สำหรับส่งร้านพิมพ์</small></button>
         <button type="button" data-dl="png"><b>โปสเตอร์ A3 (PNG)</b><small>ภาพเดียวกับ PDF ขนาด 4761×3369</small></button>
       </div>
     </div>
-    <button class="btn" id="toggleList" type="button" aria-controls="aside">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>รายชื่ออาคาร</button>
+    <button class="btn" id="toggleList" type="button" aria-label="รายชื่ออาคาร" aria-controls="aside">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">รายชื่ออาคาร</span></button>
   </header>
   <div class="main">
     <div class="stage" id="stage">
@@ -486,7 +488,7 @@ function select(n,fromMap){
   if(n==null){card.hidden=true;return}
   const b=byN[n];
   mark(n);
-  const it=list.querySelector(`[data-n="${n}"]`);if(it){it.classList.add('on');if(fromMap)it.scrollIntoView({block:'nearest'})}
+  const it=list.querySelector(`[data-n="${n}"]`);if(it){it.classList.add('on');if(fromMap){const lt=list.getBoundingClientRect(),r=it.getBoundingClientRect();if(r.top<lt.top||r.bottom>lt.bottom)list.scrollTop+=r.top-lt.top-lt.height/3}}
   document.getElementById('cNum').textContent=n;document.getElementById('cNum').style.background=numColor(b.c);
   document.getElementById('cK').textContent='อาคารหมายเลข '+n;document.getElementById('cName').textContent=b.name;
   card.hidden=false;
@@ -496,11 +498,17 @@ function select(n,fromMap){
 }
 document.getElementById('cClose').onclick=()=>select(null);
 list.innerHTML=B.map(b=>`<button class="item" type="button" data-n="${b.n}"><span class="dot" style="background:${numColor(b.c)}">${b.n}</span><span>${b.name}</span></button>`).join('');
-list.addEventListener('click',e=>{const it=e.target.closest('.item');if(!it)return;select(+it.dataset.n,false);if(innerWidth<900)aside.classList.remove('open')});
+list.addEventListener('click',e=>{const it=e.target.closest('.item');if(!it)return;if(innerWidth<900){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();aside.classList.remove('open')}unshift();select(+it.dataset.n,false)});
 document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
   list.querySelectorAll('.item').forEach(it=>{const b=byN[it.dataset.n];it.hidden=q&&!(b.name.toLowerCase().includes(q)||String(b.n)===q)})});
 document.getElementById('toggleList').onclick=()=>aside.classList.toggle('open');
 document.getElementById('aClose').onclick=()=>aside.classList.remove('open');
+// iOS can scroll a clipped container sideways (focus, off-screen drawer); always snap it back
+function unshift(){[document.scrollingElement,document.body,document.querySelector('.app'),document.querySelector('.main'),stage].forEach(el=>{if(el&&(el.scrollLeft||el.scrollTop)){el.scrollLeft=0;el.scrollTop=0}})}
+['.main','.app'].forEach(q=>document.querySelector(q).addEventListener('scroll',unshift,{passive:true}));
+window.addEventListener('scroll',unshift,{passive:true});
+document.getElementById('q').addEventListener('blur',()=>setTimeout(unshift,50));
+aside.addEventListener('transitionend',unshift);
 
 
 /* ---------- downloads ---------- */
